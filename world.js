@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createWorldObject, updateWorldObject, updatePlayerPresence, getConnectedPlayers, getPlayerPresence, getCurrentPlayerId, getWorldState } from './multiplayer.js';
 import { createObjectMesh, updateObjectMesh, createObject as createWorldObjectHelper } from './worldObjects.js';
-import { createAvatarMesh, updateAvatarMesh } from './avatarSystem.js';
+import { createAvatarMesh, updateAvatarMesh, updateAvatars } from './avatarSystem.js';
 
 // Three.js global variables
 let scene, camera, renderer, controls;
@@ -328,7 +328,7 @@ function updatePlayerMovement(delta) {
     const currentId = getCurrentPlayerId();
     if (!currentId || !avatars[currentId]) return;
     
-    const moveSpeed = flyMode ? CONFIG.AVATAR.FLY_SPEED * 1.5 : CONFIG.AVATAR.MOVE_SPEED * 1.5;
+    const moveSpeed = flyMode ? CONFIG.AVATAR.FLY_SPEED * 2.5 : CONFIG.AVATAR.MOVE_SPEED * 2.5;
     let moveVector = new THREE.Vector3(0, 0, 0);
     
     // Calculate the movement vector based on camera direction
@@ -339,7 +339,7 @@ function updatePlayerMovement(delta) {
     
     // Calculate the right vector relative to camera direction
     const right = new THREE.Vector3();
-    right.crossVectors(camera.up, cameraDirection).normalize();
+    right.crossVectors(cameraDirection, new THREE.Vector3(0, 1, 0)).normalize();
     
     // Apply movement based on keys pressed
     if (isMoving.forward) moveVector.add(cameraDirection);
@@ -364,8 +364,10 @@ function updatePlayerMovement(delta) {
         // Get or initialize velocity
         const velocity = currentPlayer.velocity || { x: 0, y: 0, z: 0 };
         
+        // Apply faster acceleration for more responsive movement
+        const acceleration = 20.0;
+        
         // Apply acceleration rather than direct position change for smoother movement
-        const acceleration = 10.0;
         const targetVelocity = {
             x: moveVector.x * moveSpeed,
             y: flyMode ? moveVector.y * moveSpeed : velocity.y,
@@ -480,6 +482,9 @@ function animate() {
     
     // Update player movement
     updatePlayerMovement(delta);
+    
+    // Update avatar animations
+    updateAvatars(delta);
     
     // Update controls
     controls.update();
