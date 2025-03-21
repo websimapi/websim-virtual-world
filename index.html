@@ -1,0 +1,163 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual World</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="loading-content">
+            <h1>Virtual World</h1>
+            <div class="loader"></div>
+            <p>Entering the digital universe...</p>
+        </div>
+    </div>
+
+    <div id="app" style="display: none;">
+        <div id="world-container">
+            <canvas id="world-canvas"></canvas>
+            <div id="ui-overlay">
+                <div id="inventory-button" class="ui-button">Inventory</div>
+                <div id="build-mode-button" class="ui-button">Build</div>
+                <div id="economy-button" class="ui-button">Market</div>
+                <div id="users-button" class="ui-button">Users</div>
+            </div>
+            <div id="chat-container">
+                <div id="chat-messages"></div>
+                <div id="chat-input-container">
+                    <input type="text" id="chat-input" placeholder="Chat with others...">
+                    <button id="chat-send">Send</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="inventory-panel" class="panel">
+            <div class="panel-header">
+                <h2>Inventory</h2>
+                <button class="close-panel">×</button>
+            </div>
+            <div class="panel-content">
+                <div id="inventory-items"></div>
+            </div>
+        </div>
+
+        <div id="build-panel" class="panel">
+            <div class="panel-header">
+                <h2>Build Mode</h2>
+                <button class="close-panel">×</button>
+            </div>
+            <div class="panel-content">
+                <div id="build-tools">
+                    <button id="create-cube" class="build-tool">Cube</button>
+                    <button id="create-sphere" class="build-tool">Sphere</button>
+                    <button id="create-cylinder" class="build-tool">Cylinder</button>
+                    <button id="create-plane" class="build-tool">Plane</button>
+                </div>
+                <div id="object-properties">
+                    <h3>Properties</h3>
+                    <div class="property-group">
+                        <label for="object-color">Color:</label>
+                        <input type="color" id="object-color" value="#3498db">
+                    </div>
+                    <div class="property-group">
+                        <label for="object-scale">Scale:</label>
+                        <input type="range" id="object-scale" min="0.1" max="5" step="0.1" value="1">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="economy-panel" class="panel">
+            <div class="panel-header">
+                <h2>Marketplace</h2>
+                <button class="close-panel">×</button>
+            </div>
+            <div class="panel-content">
+                <div id="economy-tabs">
+                    <button class="economy-tab active" data-tab="shop">Shop</button>
+                    <button class="economy-tab" data-tab="sell">Sell Items</button>
+                    <button class="economy-tab" data-tab="land">Land</button>
+                </div>
+                <div id="economy-tab-content">
+                    <div id="shop-tab" class="tab-content active">
+                        <div id="marketplace-items"></div>
+                    </div>
+                    <div id="sell-tab" class="tab-content">
+                        <h3>List Item for Sale</h3>
+                        <select id="item-to-sell">
+                            <option value="">Select an item</option>
+                        </select>
+                        <div class="property-group">
+                            <label for="item-price">Price:</label>
+                            <input type="number" id="item-price" min="1" value="10">
+                        </div>
+                        <button id="list-item-button">List Item</button>
+                        <div id="my-listings"></div>
+                    </div>
+                    <div id="land-tab" class="tab-content">
+                        <h3>Available Land</h3>
+                        <div id="land-parcels"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="users-panel" class="panel">
+            <div class="panel-header">
+                <h2>Online Users</h2>
+                <button class="close-panel">×</button>
+            </div>
+            <div class="panel-content">
+                <div id="online-users"></div>
+            </div>
+        </div>
+
+        <div id="avatar-customization" class="panel">
+            <div class="panel-header">
+                <h2>Customize Avatar</h2>
+                <button class="close-panel">×</button>
+            </div>
+            <div class="panel-content">
+                <div class="avatar-section">
+                    <h3>Appearance</h3>
+                    <div class="property-group">
+                        <label for="avatar-shape">Shape:</label>
+                        <select id="avatar-shape">
+                            <option value="human">Human</option>
+                            <option value="robot">Robot</option>
+                            <option value="fantasy">Fantasy</option>
+                            <option value="animal">Animal</option>
+                        </select>
+                    </div>
+                    <div class="property-group">
+                        <label for="avatar-color">Primary Color:</label>
+                        <input type="color" id="avatar-color" value="#6495ED">
+                    </div>
+                </div>
+                <button id="save-avatar">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.151.3/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.151.3/examples/jsm/"
+        }
+    }
+    </script>
+    <script src="config.js"></script>
+    <script src="world.js" type="module"></script>
+    <script src="ui.js" type="module"></script>
+    <script src="multiplayer.js" type="module"></script>
+    <script src="economy.js" type="module"></script>
+    <script src="avatar.js" type="module"></script>
+    <script src="app.js" type="module"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
