@@ -103,6 +103,9 @@ function onKeyDown(event) {
         case 'Space':
             if (flyMode) {
                 isMoving.up = true;
+            } else {
+                // Add jump capability when not in fly mode
+                jump();
             }
             break;
         case 'ShiftLeft':
@@ -304,12 +307,28 @@ export function createObject(objectType, position) {
     return createWorldObjectHelper(objectType, position, createWorldObject);
 }
 
+// Add jump function
+function jump() {
+    const currentId = getCurrentPlayerId();
+    if (!currentId) return;
+    
+    const currentPlayer = getPlayerPresence(currentId);
+    if (!currentPlayer || !currentPlayer.position) return;
+    
+    // Only jump if on the ground
+    if (Math.abs(currentPlayer.position.y) < 0.1) {
+        updatePlayerPresence({
+            velocity: { x: 0, y: CONFIG.AVATAR.JUMP_FORCE, z: 0 }
+        });
+    }
+}
+
 // Update player movement based on input
 function updatePlayerMovement(delta) {
     const currentId = getCurrentPlayerId();
     if (!currentId || !avatars[currentId]) return;
     
-    const moveSpeed = flyMode ? CONFIG.AVATAR.FLY_SPEED : CONFIG.AVATAR.MOVE_SPEED;
+    const moveSpeed = flyMode ? CONFIG.AVATAR.FLY_SPEED * 1.5 : CONFIG.AVATAR.MOVE_SPEED * 1.5;
     let moveVector = new THREE.Vector3(0, 0, 0);
     
     // Calculate the movement vector based on camera direction
@@ -341,27 +360,49 @@ function updatePlayerMovement(delta) {
         // Get current player position and update it
         const currentPlayer = getPlayerPresence(currentId);
         if (!currentPlayer || !currentPlayer.position) return;
+
+        // Get or initialize velocity
+        const velocity = currentPlayer.velocity || { x: 0, y: 0, z: 0 };
         
-        const newPosition = {
-            x: currentPlayer.position.x + moveVector.x * moveSpeed * delta,
-            y: flyMode ? currentPlayer.position.y + moveVector.y * moveSpeed * delta : currentPlayer.position.y,
-            z: currentPlayer.position.z + moveVector.z * moveSpeed * delta
+        // Apply acceleration rather than direct position change for smoother movement
+        const acceleration = 10.0;
+        const targetVelocity = {
+            x: moveVector.x * moveSpeed,
+            y: flyMode ? moveVector.y * moveSpeed : velocity.y,
+            z: moveVector.z * moveSpeed
         };
+        
+        // Smoothly interpolate current velocity toward target velocity
+        velocity.x += (targetVelocity.x - velocity.x) * acceleration * delta;
+        velocity.z += (targetVelocity.z - velocity.z) * acceleration * delta;
+        
+        if (flyMode) {
+            velocity.y += (targetVelocity.y - velocity.y) * acceleration * delta;
+        } else {
+            // Apply gravity if not in fly mode
+            velocity.y -= CONFIG.WORLD.GRAVITY;
+            
+            // Limit falling speed
+            if (velocity.y < -10) velocity.y = -10;
+        }
+        
+        // Calculate new position based on velocity
+        const newPosition = {
+            x: currentPlayer.position.x + velocity.x * delta,
+            y: currentPlayer.position.y + velocity.y * delta,
+            z: currentPlayer.position.z + velocity.z * delta
+        };
+        
+        // Ground collision
+        if (!flyMode && newPosition.y < 0) {
+            newPosition.y = 0;
+            velocity.y = 0;
+        }
         
         // Calculate rotation based on movement direction
         const newRotation = { ...currentPlayer.rotation };
         if (moveVector.x !== 0 || moveVector.z !== 0) {
             newRotation.y = Math.atan2(moveVector.x, moveVector.z);
-        }
-        
-        // Apply gravity if not in fly mode
-        if (!flyMode) {
-            // TODO: Implement proper collision detection with the ground
-            if (newPosition.y > 0) {
-                newPosition.y -= CONFIG.WORLD.GRAVITY;
-            } else {
-                newPosition.y = 0;
-            }
         }
         
         // Update camera position to follow the player
@@ -379,9 +420,54 @@ function updatePlayerMovement(delta) {
         if (now - lastPlayerUpdateTime > 50) { // 20 updates per second max
             updatePlayerPresence({
                 position: newPosition,
-                rotation: newRotation
+                rotation: newRotation,
+                velocity: velocity
             });
             lastPlayerUpdateTime = now;
+        }
+    } else {
+        // Apply friction when not actively moving
+        const currentPlayer = getPlayerPresence(currentId);
+        if (currentPlayer && currentPlayer.velocity) {
+            const velocity = currentPlayer.velocity;
+            const friction = 0.8;
+            
+            velocity.x *= friction;
+            velocity.z *= friction;
+            
+            if (Math.abs(velocity.x) < 0.01) velocity.x = 0;
+            if (Math.abs(velocity.z) < 0.01) velocity.z = 0;
+            
+            // Still apply gravity when not moving
+            if (!flyMode) {
+                velocity.y -= CONFIG.WORLD.GRAVITY;
+                if (velocity.y < -10) velocity.y = -10;
+            }
+            
+            // Update position based on velocity
+            if (velocity.x !== 0 || velocity.y !== 0 || velocity.z !== 0) {
+                const newPosition = {
+                    x: currentPlayer.position.x + velocity.x * delta,
+                    y: currentPlayer.position.y + velocity.y * delta,
+                    z: currentPlayer.position.z + velocity.z * delta
+                };
+                
+                // Ground collision
+                if (!flyMode && newPosition.y < 0) {
+                    newPosition.y = 0;
+                    velocity.y = 0;
+                }
+                
+                // Update presence
+                const now = performance.now();
+                if (now - lastPlayerUpdateTime > 50) {
+                    updatePlayerPresence({
+                        position: newPosition,
+                        velocity: velocity
+                    });
+                    lastPlayerUpdateTime = now;
+                }
+            }
         }
     }
 }

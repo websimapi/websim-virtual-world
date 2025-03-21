@@ -12,9 +12,9 @@ const CONFIG = {
     
     // Avatar settings
     AVATAR: {
-        MOVE_SPEED: 2,
-        JUMP_FORCE: 0.5,
-        FLY_SPEED: 3,
+        MOVE_SPEED: 5, 
+        JUMP_FORCE: 5, 
+        FLY_SPEED: 8,  
         DEFAULT_SHAPE: 'human',
         DEFAULT_COLOR: '#6495ED'
     },
@@ -34,4 +34,3 @@ const CONFIG = {
     // Development settings
     DEBUG: false
 };
-

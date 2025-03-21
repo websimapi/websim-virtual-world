@@ -17,6 +17,7 @@ export async function initializeMultiplayer() {
         updatePlayerPresence({
             position: { x: 0, y: 0, z: 0 },
             rotation: { x: 0, y: 0, z: 0 },
+            velocity: { x: 0, y: 0, z: 0 },
             avatarShape: CONFIG.AVATAR.DEFAULT_SHAPE,
             avatarColor: CONFIG.AVATAR.DEFAULT_COLOR,
             flying: false,
@@ -464,4 +465,3 @@ export async function purchaseLand(parcelId) {
 export function getRoom() {
     return room;
 }
-
